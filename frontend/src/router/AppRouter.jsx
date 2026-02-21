@@ -4,6 +4,11 @@ import LoginPage from '../pages/LoginPage';
 import DashboardPage from '../pages/DashboardPage';
 import CommandCenter from '../components/dashboard/CommandCenter';
 import VehiclesPage from '../pages/VehiclesPage';
+import TripDispatcherPage from '../pages/TripDispatcherPage';
+import DriversPage from '../pages/DriversPage';
+import MaintenancePage from '../pages/MaintenancePage';
+import ExpensePage from '../pages/ExpensePage';
+import AnalyticsPage from '../pages/AnalyticsPage';
 import { ROLE_DASHBOARD } from '../utils/constants';
 
 // Full-screen loader while auth restores from storage
@@ -41,13 +46,13 @@ const AppRouter = () => (
             <Route element={<ProtectedRoute><DashboardPage /></ProtectedRoute>}>
                 <Route path="/dashboard" element={<CommandCenter />} />
                 <Route path="/vehicles" element={<VehiclesPage />} />
+                <Route path="/trips" element={<TripDispatcherPage />} />
+                <Route path="/drivers" element={<DriversPage />} />
 
-                {/* Placeholder pages for other routes */}
-                <Route path="/trips" element={<div className="text-white p-8">Trip Management - Module Coming Soon</div>} />
-                <Route path="/maintenance" element={<div className="text-white p-8">Maintenance - Module Coming Soon</div>} />
-                <Route path="/fuel" element={<div className="text-white p-8">Fuel Logs - Module Coming Soon</div>} />
-                <Route path="/drivers" element={<div className="text-white p-8">Driver Profiles - Module Coming Soon</div>} />
-                <Route path="/analytics" element={<div className="text-white p-8">Operational Analytics - Module Coming Soon</div>} />
+                {/* Placeholder pages for remaining routes */}
+                <Route path="/maintenance" element={<MaintenancePage />} />
+                <Route path="/fuel" element={<ExpensePage />} />
+                <Route path="/analytics" element={<AnalyticsPage />} />
             </Route>
 
             <Route path="/" element={<Navigate to="/login" replace />} />

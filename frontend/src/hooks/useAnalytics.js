@@ -2,20 +2,29 @@ import { useState, useCallback } from 'react';
 import { analyticsService } from '../services/analyticsService';
 
 export const useAnalytics = () => {
-    const [stats, setStats] = useState(null);
+    const [data, setData] = useState(null);
     const [loading, setLoading] = useState(false);
+    const [error, setError] = useState(null);
 
-    const fetchStats = useCallback(async () => {
+    const fetchAnalytics = useCallback(async () => {
         setLoading(true);
+        setError(null);
         try {
-            const data = await analyticsService.getStats();
-            setStats(data);
+            const response = await analyticsService.getAdvancedAnalytics();
+            setData(response);
         } catch (err) {
-            console.error('Failed to fetch stats:', err);
+            setError(err?.message || 'Failed to fetch analytics');
         } finally {
             setLoading(false);
         }
     }, []);
 
-    return { stats, loading, fetchStats };
+    return {
+        data,
+        stats: data?.operational || null,
+        loading,
+        error,
+        fetchAnalytics,
+        fetchStats: fetchAnalytics
+    };
 };

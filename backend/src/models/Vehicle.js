@@ -33,6 +33,21 @@ const vehicleSchema = new mongoose.Schema({
         enum: ['Available', 'On Trip', 'In Shop', 'Retired'],
         default: 'Available'
     },
+    totalOperationalCost: {
+        type: Number,
+        default: 0,
+        min: 0
+    },
+    totalFuelCost: {
+        type: Number,
+        default: 0,
+        min: 0
+    },
+    acquisitionCost: {
+        type: Number,
+        default: 50000,
+        min: 0
+    },
     createdAt: {
         type: Date,
         default: Date.now

@@ -5,6 +5,10 @@ import connectDB from './src/config/db.js';
 import authRoutes from './src/routes/authRoutes.js';
 import vehicleRoutes from './src/routes/vehicleRoutes.js';
 import analyticsRoutes from './src/routes/analyticsRoutes.js';
+import tripRoutes from './src/routes/tripRoutes.js';
+import driverRoutes from './src/routes/driverRoutes.js';
+import maintenanceRoutes from './src/routes/maintenanceRoutes.js';
+import expenseRoutes from './src/routes/expenseRoutes.js';
 
 dotenv.config();
 
@@ -21,6 +25,10 @@ app.use(express.json());
 app.use('/api/auth', authRoutes);
 app.use('/api/vehicles', vehicleRoutes);
 app.use('/api/analytics', analyticsRoutes);
+app.use('/api/trips', tripRoutes);
+app.use('/api/drivers', driverRoutes);
+app.use('/api/maintenance', maintenanceRoutes);
+app.use('/api/expenses', expenseRoutes);
 
 app.get('/', (req, res) => {
     res.send('FleetFlow API is running...');
