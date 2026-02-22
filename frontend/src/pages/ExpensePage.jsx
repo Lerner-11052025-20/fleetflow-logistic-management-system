@@ -1,9 +1,9 @@
 import { useState, useEffect, useMemo } from 'react';
 import {
-    Fuel, Search, Filter, Plus, Calendar,
+    Fuel, Search, Filter as FilterIcon, Plus, Calendar,
     AlertCircle, CheckCircle2, Trash2, Edit2,
-    Truck, DollarSign, Wallet, ArrowUpRight,
-    TrendingUp, ShieldAlert, Eye
+    Truck, IndianRupee, Wallet, ArrowUpRight,
+    TrendingUp, ShieldAlert, Eye, Activity, X, TrendingDown
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useExpenses } from '../hooks/useExpenses';
@@ -11,6 +11,15 @@ import { useTrips } from '../hooks/useTrips';
 import { ROLES } from '../utils/constants';
 import DataTable from '../components/common/DataTable';
 import ExpenseForm from '../components/expenses/ExpenseForm';
+import KPICard from '../components/common/KPICard';
+import TacticalDropdown from '../components/common/TacticalDropdown';
+import { useToast } from '../context/ToastContext';
+
+const STATUS_OPTIONS = [
+    { value: 'All', label: 'All Audits' },
+    { value: 'Recorded', label: 'Recorded' },
+    { value: 'Verified', label: 'Verified' },
+];
 
 const ExpensePage = () => {
     const { user } = useAuth();
@@ -22,7 +31,8 @@ const ExpensePage = () => {
     const [searchTerm, setSearchTerm] = useState('');
     const [debouncedSearch, setDebouncedSearch] = useState('');
     const [statusFilter, setStatusFilter] = useState('All');
-    const [toast, setToast] = useState(null);
+
+    const { showToast } = useToast();
 
     useEffect(() => {
         const handler = setTimeout(() => setDebouncedSearch(searchTerm), 300);
@@ -30,12 +40,8 @@ const ExpensePage = () => {
     }, [searchTerm]);
 
     const canEdit = user?.role === ROLES.ADMIN || user?.role === ROLES.FINANCIAL_ANALYST;
-    const isRestricted = user?.role === ROLES.SAFETY_OFFICER;
 
-    const showToast = (msg, type = 'success') => {
-        setToast({ msg, type });
-        setTimeout(() => setToast(null), 3000);
-    };
+
 
     useEffect(() => {
         fetchExpenses();
@@ -60,6 +66,13 @@ const ExpensePage = () => {
             distance: acc.distance + curr.distance
         }), { fuel: 0, misc: 0, total: 0, distance: 0 });
     }, [filteredExpenses]);
+
+    const stats = useMemo(() => [
+        { label: 'Total Expenditure', value: totals.total, icon: IndianRupee, color: 'from-emerald-500 to-teal-600', trend: 'up', trendValue: 'Live' },
+        { label: 'Fuel Operation Cost', value: totals.fuel, icon: Fuel, color: 'from-blue-500 to-indigo-600', trend: 'down', trendValue: '4.2%' },
+        { label: 'Operational Misc', value: totals.misc, icon: Wallet, color: 'from-amber-500 to-orange-600', trend: 'up', trendValue: 'Normal' },
+        { label: 'Asset Utilization', value: totals.distance, icon: TrendingUp, color: 'from-slate-700 to-slate-800', trend: 'up', trendValue: '88%' },
+    ], [totals]);
 
     const handleSubmit = async (data) => {
         try {
@@ -120,7 +133,7 @@ const ExpensePage = () => {
             label: 'Fuel Cost',
             render: (row) => (
                 <span className="text-blue-400 font-bold text-xs flex items-center gap-0.5">
-                    ${row.fuelCost.toLocaleString()}
+                    ₹{row.fuelCost.toLocaleString()}
                 </span>
             )
         },
@@ -129,7 +142,7 @@ const ExpensePage = () => {
             label: 'Total Cost',
             render: (row) => (
                 <span className="text-white font-bold text-xs flex items-center gap-0.5">
-                    <DollarSign size={10} className="text-emerald-500" />
+                    <IndianRupee size={10} className="text-emerald-500" />
                     {row.totalExpense.toLocaleString()}
                 </span>
             )
@@ -171,143 +184,112 @@ const ExpensePage = () => {
         }
     ];
 
-    if (isRestricted) {
-        return (
-            <div className="min-h-[70vh] flex flex-col items-center justify-center text-center animate-fade-in">
-                <div className="w-20 h-20 rounded-3xl bg-rose-500/10 border border-rose-500/20 flex items-center justify-center mb-6">
-                    <ShieldAlert size={40} className="text-rose-500" />
-                </div>
-                <h2 className="text-2xl font-bold text-white mb-2">Access Denied</h2>
-                <p className="text-slate-400 max-w-sm">Safety Officers do not have access to financial records.</p>
-            </div>
-        );
-    }
-
     return (
-        <div className="animate-fade-in">
-            {/* Page Header */}
-            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8">
-                <div>
-                    <h1 className="text-3xl font-bold text-white tracking-tight flex items-center gap-3">
-                        Expense & Fuel Logging
-                        <div className="px-2 py-0.5 bg-emerald-500/10 border border-emerald-500/20 rounded-lg">
-                            <DollarSign size={12} className="text-emerald-500" />
+        <div className="animate-fade-in px-4 lg:px-0 pb-20">
+            {/* Tactical Header */}
+            <div className="mb-10">
+                <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-6 mb-8">
+                    <div>
+                        <div className="flex items-center gap-2 mb-2">
+                            <span className="px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-[10px] font-black text-emerald-400 uppercase tracking-[0.2em]">
+                                Financial Oversight Floor
+                            </span>
+                            <div className="flex items-center gap-1.5 px-3 py-1 bg-white/[0.04] border border-white/5 rounded-full">
+                                <Activity size={10} className="text-emerald-400" />
+                                <span className="text-[10px] text-slate-500 font-bold uppercase tracking-widest">Auditing Live</span>
+                            </div>
                         </div>
-                    </h1>
-                    <p className="text-slate-400 mt-1 text-sm">Monitor operational spending and fuel efficiency.</p>
+                        <h1 className="text-4xl font-black text-white tracking-tighter flex items-center gap-3 leading-none">
+                            Expense & Fuel
+                        </h1>
+                        <p className="text-slate-500 mt-2 text-sm font-medium italic">Monitor operational spending, fuel efficiency, and fiscal compliance.</p>
+                    </div>
+
+                    {canEdit && (
+                        <button
+                            onClick={() => { setEditingExpense(null); setFormOpen(true); }}
+                            className="px-8 py-4 rounded-2xl bg-blue-600 hover:bg-blue-500 text-white font-black uppercase tracking-widest flex items-center gap-3 transition-all shadow-[0_0_30px_rgba(37,99,235,0.2)] active:scale-95"
+                        >
+                            <Plus size={20} />
+                            Log Financials
+                        </button>
+                    )}
                 </div>
 
-                {canEdit && (
-                    <button
-                        onClick={() => { setEditingExpense(null); setFormOpen(true); }}
-                        className="btn-primary px-6 py-3 rounded-2xl text-white font-bold flex items-center gap-2 shadow-xl shadow-blue-500/20"
-                    >
-                        <Plus size={20} />
-                        Add Expense Record
-                    </button>
-                )}
-            </div>
-
-            {/* Financial Summary Cards */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-                <div className="glass-card p-5 rounded-3xl flex items-center gap-4">
-                    <div className="w-12 h-12 bg-blue-500/10 rounded-2xl flex items-center justify-center border border-blue-500/20">
-                        <Wallet size={20} className="text-blue-500" />
-                    </div>
-                    <div>
-                        <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Total Ops Cost</p>
-                        <p className="text-xl font-bold text-white">${totals.total.toLocaleString()}</p>
-                    </div>
-                </div>
-                <div className="glass-card p-5 rounded-3xl flex items-center gap-4">
-                    <div className="w-12 h-12 bg-emerald-500/10 rounded-2xl flex items-center justify-center border border-emerald-500/20">
-                        <Fuel size={20} className="text-emerald-500" />
-                    </div>
-                    <div>
-                        <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Fuel Spending</p>
-                        <p className="text-xl font-bold text-white">${totals.fuel.toLocaleString()}</p>
-                    </div>
-                </div>
-                <div className="glass-card p-5 rounded-3xl flex items-center gap-4">
-                    <div className="w-12 h-12 bg-amber-500/10 rounded-2xl flex items-center justify-center border border-amber-500/20">
-                        <TrendingUp size={20} className="text-amber-500" />
-                    </div>
-                    <div>
-                        <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Fleet Distance</p>
-                        <p className="text-xl font-bold text-white">{totals.distance.toLocaleString()} km</p>
-                    </div>
-                </div>
-                <div className="glass-card p-5 rounded-3xl flex items-center gap-4">
-                    <div className="w-12 h-12 bg-purple-500/10 rounded-2xl flex items-center justify-center border border-purple-500/20">
-                        <ArrowUpRight size={20} className="text-purple-500" />
-                    </div>
-                    <div>
-                        <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Cost/KM</p>
-                        <p className="text-xl font-bold text-white">
-                            ${totals.distance > 0 ? (totals.total / totals.distance).toFixed(2) : '0.00'}
-                        </p>
-                    </div>
+                {/* KPI Matrix */}
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                    {stats.map((stat, i) => (
+                        <div key={i} className="h-44">
+                            <KPICard {...stat} loading={loading} />
+                        </div>
+                    ))}
                 </div>
             </div>
 
-            {/* Filters */}
-            <div className="flex flex-col md:flex-row gap-4 items-center justify-between mb-8">
-                <div className="relative w-full md:max-w-md">
-                    <Search size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500" />
-                    <input
-                        type="text"
-                        placeholder="Search Trip ID, Vehicle or Driver..."
-                        value={searchTerm}
-                        onChange={(e) => setSearchTerm(e.target.value)}
-                        className="input-field pl-12 pr-4 py-3 rounded-2xl text-sm"
-                    />
-                </div>
+            {/* Management Controls */}
+            <div className="bg-[#1e293b] border border-white/5 rounded-[2.5rem] overflow-hidden shadow-2xl">
+                <div className="px-8 py-5 border-b border-white/5 flex flex-col lg:flex-row gap-5 items-center">
+                    {/* 1. Search (Primary Action) */}
+                    <div className="relative flex-1 w-full group">
+                        <Search size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500 group-focus-within:text-blue-400 transition-colors" />
+                        <input
+                            type="text"
+                            placeholder="Audit by asset, driver or trip..."
+                            value={searchTerm}
+                            onChange={(e) => setSearchTerm(e.target.value)}
+                            className="w-full bg-white/[0.03] border border-white/10 rounded-2xl pl-12 pr-4 py-3.5 text-sm text-white font-bold placeholder:text-slate-600 focus:outline-none focus:border-blue-500/30 focus:bg-white/[0.08] transition-all"
+                        />
+                    </div>
 
-                <div className="flex items-center gap-3">
-                    <select
-                        value={statusFilter}
-                        onChange={(e) => setStatusFilter(e.target.value)}
-                        className="bg-white/5 border border-white/5 rounded-xl px-4 py-2 text-xs text-slate-300 focus:outline-none focus:border-blue-500/50 appearance-none min-w-[140px]"
-                    >
-                        <option value="All">All Status</option>
-                        <option value="Recorded">Recorded</option>
-                        <option value="Verified">Verified</option>
-                    </select>
+                    {/* 2. Tactical Refinement (Secondary Actions) */}
+                    <div className="flex flex-wrap items-center gap-3 w-full lg:w-auto">
+                        <TacticalDropdown
+                            icon={ArrowUpRight}
+                            options={STATUS_OPTIONS}
+                            value={statusFilter}
+                            defaultVal="All"
+                            heading="Audit Status"
+                            onChange={(v) => setStatusFilter(v)}
+                        />
+                    </div>
 
-                    <div className="flex items-center gap-2 px-4 py-2 bg-white/5 rounded-xl border border-white/5">
-                        <Filter size={14} className="text-slate-500" />
-                        <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Filters</span>
+                    {/* 3. Telemetry & Cleanup */}
+                    <div className="flex items-center gap-2.5 ml-auto pl-4 border-l border-white/5">
+                        <div className="flex items-center gap-2 px-4 py-3 bg-white/[0.03] border border-white/5 rounded-2xl whitespace-nowrap">
+                            <span className="text-[10px] font-black text-slate-500 uppercase tracking-widest leading-none">Audit Trails</span>
+                            <span className="text-xs font-black text-blue-400 leading-none">{filteredExpenses.length}</span>
+                        </div>
+
+                        {(searchTerm || statusFilter !== 'All') && (
+                            <button
+                                onClick={() => { setSearchTerm(''); setStatusFilter('All'); }}
+                                className="p-3 bg-rose-500/10 text-rose-400 rounded-2xl hover:bg-rose-500/20 transition-all active:scale-95 flex items-center justify-center"
+                                title="Reset Investigation"
+                            >
+                                <X size={16} />
+                            </button>
+                        )}
                     </div>
                 </div>
-            </div>
 
-            {/* Table */}
-            <DataTable
-                columns={columns}
-                data={filteredExpenses}
-                loading={loading}
-            />
+                <DataTable
+                    columns={columns}
+                    data={filteredExpenses}
+                    loading={loading}
+                />
+            </div>
 
             {/* Empty State */}
             {!loading && filteredExpenses.length === 0 && (
-                <div className="flex flex-col items-center justify-center py-20 bg-white/[0.01] rounded-[2.5rem] border border-white/5 border-dashed mt-8">
-                    <div className="w-16 h-16 bg-white/5 rounded-2xl flex items-center justify-center mb-4 border border-white/5">
-                        <AlertCircle size={32} className="text-slate-600" />
+                <div className="flex flex-col items-center justify-center py-24 animate-fade-in">
+                    <div className="w-20 h-20 bg-white/5 rounded-[2rem] flex items-center justify-center mb-6 border border-white/5 shadow-xl shadow-black/20">
+                        <ShieldAlert size={36} className="text-slate-700" />
                     </div>
-                    <p className="text-slate-400 font-medium">No expense records found.</p>
+                    <p className="text-slate-400 font-bold uppercase tracking-[0.2em] text-[11px]">No financial anomalies found</p>
+                    <p className="text-slate-600 text-[10px] mt-2 font-medium">Try clearing your audit filters or search query</p>
                 </div>
             )}
 
-            {/* Toast */}
-            {toast && (
-                <div className={`fixed bottom-8 right-8 z-[110] flex items-center gap-3 px-6 py-4 rounded-2xl shadow-2xl border backdrop-blur-md animate-fade-in-up ${toast.type === 'success' ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400' : 'bg-rose-500/10 border-rose-500/20 text-rose-400'
-                    }`}>
-                    {toast.type === 'success' ? <CheckCircle2 size={20} /> : <AlertCircle size={20} />}
-                    <span className="text-sm font-bold">{toast.msg}</span>
-                </div>
-            )}
-
-            {/* Form Modal */}
             <ExpenseForm
                 isOpen={formOpen}
                 onClose={() => setFormOpen(false)}

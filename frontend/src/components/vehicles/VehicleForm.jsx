@@ -71,7 +71,7 @@ const VehicleForm = ({ isOpen, onClose, onSubmit, initialData }) => {
     };
 
     return (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in">
+        <div className="fixed inset-x-0 top-16 bottom-0 z-[1000] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in">
             <div
                 className="glass-card w-full max-w-lg rounded-[2.5rem] p-8 relative shadow-2xl animate-fade-in-up"
                 onClick={e => e.stopPropagation()}
@@ -161,8 +161,8 @@ const VehicleForm = ({ isOpen, onClose, onSubmit, initialData }) => {
                                 <button
                                     key={s} type="button" onClick={() => handleStatusChange(s)}
                                     className={`px-4 py-2 rounded-xl text-xs font-bold transition-all border ${form.status === s
-                                            ? 'bg-blue-600/20 border-blue-500 text-blue-400'
-                                            : 'bg-white/5 border-white/5 text-slate-400 hover:border-white/10'
+                                        ? 'bg-blue-600/20 border-blue-500 text-blue-400'
+                                        : 'bg-white/5 border-white/5 text-slate-400 hover:border-white/10'
                                         }`}
                                 >
                                     {s}

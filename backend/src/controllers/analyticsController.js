@@ -18,6 +18,7 @@ export const getAdvancedAnalytics = async (req, res) => {
         const totalVehicles = await Vehicle.countDocuments({ status: { $ne: 'Retired' } });
         const activeVehiclesCount = await Vehicle.countDocuments({ status: 'On Trip' });
         const maintenanceVehiclesCount = await Vehicle.countDocuments({ status: 'In Shop' });
+        const pendingCargoCount = await Trip.countDocuments({ status: { $in: ['Draft', 'Dispatched'] } });
 
         const utilizationRate = totalVehicles > 0
             ? Math.round((activeVehiclesCount / totalVehicles) * 100)
@@ -30,7 +31,7 @@ export const getAdvancedAnalytics = async (req, res) => {
                 activeFleet: activeVehiclesCount,
                 maintenanceAlerts: maintenanceVehiclesCount,
                 utilizationRate,
-                pendingCargo: 0 // Placeholder for backward compatibility
+                pendingCargo: pendingCargoCount
             }
         };
 
@@ -86,7 +87,54 @@ export const getAdvancedAnalytics = async (req, res) => {
                 },
                 { $sort: { '_id': 1 } }
             ]);
-            responseData.charts = { efficiencyTrend };
+
+            // NEW: Asset Distribution (Type & Status)
+            const assetDistribution = await Vehicle.aggregate([
+                { $group: { _id: '$vehicleType', count: { $sum: 1 } } }
+            ]);
+
+            // NEW: Global Driver Safety Matrix
+            const Driver = mongoose.model('Driver');
+            const safetyAgg = await Driver.aggregate([
+                {
+                    $group: {
+                        _id: null,
+                        avgSafety: { $avg: '$safetyScore' },
+                        avgCompletion: { $avg: '$tripCompletionRate' }
+                    }
+                }
+            ]);
+
+            // NEW: Maintenance Burn Forecast (Backlog)
+            const maintenanceBacklog = await Maintenance.aggregate([
+                { $match: { status: { $ne: 'Completed' } } },
+                { $group: { _id: null, projectedCost: { $sum: '$estimatedCost' }, count: { $sum: 1 } } }
+            ]);
+
+            // NEW: Operational Health Composite
+            const maintRatio = totalVehicles > 0 ? (1 - (maintenanceVehiclesCount / totalVehicles)) : 1;
+            const healthScore = Math.round(
+                (utilizationRate * 0.3) +
+                ((safetyAgg[0]?.avgSafety || 100) * 0.4) +
+                (maintRatio * 100 * 0.3)
+            );
+
+            responseData.charts = {
+                efficiencyTrend,
+                assetDistribution
+            };
+
+            responseData.intelligence = {
+                safety: {
+                    globalScore: Math.round(safetyAgg[0]?.avgSafety || 0),
+                    completionRate: Math.round(safetyAgg[0]?.avgCompletion || 0)
+                },
+                maintenance: {
+                    projectedBurn: maintenanceBacklog[0]?.projectedCost || 0,
+                    backlogCount: maintenanceBacklog[0]?.count || 0
+                },
+                healthScore
+            };
 
             // E. Chart: Top 5 Costliest Vehicles
             const costliestVehicles = await Vehicle.find({ status: { $ne: 'Retired' } })
@@ -96,8 +144,26 @@ export const getAdvancedAnalytics = async (req, res) => {
 
             responseData.charts.costliestVehicles = costliestVehicles;
 
-            // F. Monthly Financial Summary
-            // This would group by month, summing revenue, fuel, maintenance
+            // F. Monthly Revenue vs Cost Trend
+            const revenueAgg = await Trip.aggregate([
+                {
+                    $group: {
+                        _id: { $month: '$createdAt' },
+                        revenue: { $sum: '$revenue' }
+                    }
+                }
+            ]);
+
+            const expenseAgg = await Expense.aggregate([
+                {
+                    $group: {
+                        _id: { $month: '$date' },
+                        cost: { $sum: '$totalExpense' }
+                    }
+                }
+            ]);
+
+            // G. Monthly Financial Summary (Keep for table)
             const monthlySummary = await Expense.aggregate([
                 {
                     $group: {
@@ -108,6 +174,45 @@ export const getAdvancedAnalytics = async (req, res) => {
                 },
                 { $sort: { '_id': -1 } }
             ]);
+
+            // Merge Revenue and Cost into Trend
+            const trendMap = {};
+            revenueAgg.forEach(r => {
+                trendMap[r._id] = { month: `MO-0${r._id}`, revenue: r.revenue, cost: 0, net: r.revenue };
+            });
+            expenseAgg.forEach(e => {
+                if (trendMap[e._id]) {
+                    trendMap[e._id].cost = e.cost;
+                    trendMap[e._id].net = trendMap[e._id].revenue - e.cost;
+                } else {
+                    trendMap[e._id] = { month: `MO-0${e._id}`, revenue: 0, cost: e.cost, net: -e.cost };
+                }
+            });
+
+            const revenueVsCost = Object.values(trendMap).sort((a, b) => {
+                const mA = parseInt(a.month.split('-')[1]);
+                const mB = parseInt(b.month.split('-')[1]);
+                return mA - mB;
+            });
+
+            // Calculate growth from revenue trend
+            let growth = 0;
+            if (revenueVsCost.length >= 2) {
+                const latest = revenueVsCost[revenueVsCost.length - 1].revenue;
+                const previous = revenueVsCost[revenueVsCost.length - 2].revenue;
+                if (previous > 0) growth = ((latest - previous) / previous) * 100;
+                else if (latest > 0) growth = 100;
+            }
+
+            // Ensure assetDistribution has labels
+            const processedDistribution = assetDistribution.map(item => ({
+                _id: item._id || 'Standard',
+                count: item.count
+            }));
+
+            responseData.charts.revenueVsCost = revenueVsCost;
+            responseData.charts.assetDistribution = processedDistribution;
+            responseData.intelligence.marketGrowth = growth;
             responseData.reports = { monthlySummary };
         }
 

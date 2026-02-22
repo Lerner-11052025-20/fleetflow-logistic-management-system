@@ -1,56 +1,102 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef, memo } from 'react';
 import { TrendingUp, TrendingDown } from 'lucide-react';
 
-const KPICard = ({ label, value, icon: Icon, trend, trendValue, color, delay = 0 }) => {
+/* ── easing ──────────────────────────────────────────────── */
+const easeOutExpo = (t) => (t === 1 ? 1 : 1 - Math.pow(2, -10 * t));
+
+/* ── Shimmer skeleton ────────────────────────────────────── */
+const Skeleton = ({ className = '' }) => (
+    <div className={`relative overflow-hidden rounded-xl bg-white/[0.06] ${className}`}>
+        <div className="absolute inset-0 -translate-x-full animate-[shimmer_1.6s_infinite] bg-gradient-to-r from-transparent via-white/[0.07] to-transparent" />
+    </div>
+);
+
+/* ── KPICard ─────────────────────────────────────────────── */
+const KPICard = ({ label, value, icon: Icon, trend, trendValue, color, loading = false, prefix = '', suffix = '' }) => {
     const [displayValue, setDisplayValue] = useState(0);
+    const rafRef = useRef(null);
+    const prevValue = useRef(0);
 
-    // Simple count-up animation
     useEffect(() => {
-        let start = 0;
-        const duration = 1000; // 1s animation
-        const increment = value / (duration / 16); // ~60fps
+        if (loading) return;
 
-        const count = setInterval(() => {
-            start += increment;
-            if (start >= value) {
-                setDisplayValue(value);
-                clearInterval(count);
-            } else {
-                setDisplayValue(Math.floor(start));
-            }
-        }, 16);
+        const from = prevValue.current;
+        const to = value ?? 0;
+        prevValue.current = to;
 
-        return () => clearInterval(count);
-    }, [value]);
+        if (rafRef.current) cancelAnimationFrame(rafRef.current);
+        if (from === to) { setDisplayValue(to); return; }
+
+        const duration = 1200;
+        let start = null;
+
+        const step = (ts) => {
+            if (!start) start = ts;
+            const elapsed = ts - start;
+            const progress = Math.min(elapsed / duration, 1);
+            const eased = easeOutExpo(progress);
+            setDisplayValue(from + (to - from) * eased);
+            if (progress < 1) rafRef.current = requestAnimationFrame(step);
+        };
+
+        rafRef.current = requestAnimationFrame(step);
+        return () => { if (rafRef.current) cancelAnimationFrame(rafRef.current); };
+    }, [value, loading]);
+
+    if (loading) {
+        return (
+            <div className="relative group overflow-hidden h-full">
+                <div className="h-full bg-[#1e293b] border border-white/5 p-8 rounded-[2.5rem] shadow-lg flex flex-col justify-between relative z-10">
+                    <div className="flex justify-between items-start mb-6">
+                        <Skeleton className="w-14 h-14 rounded-2xl" />
+                        <Skeleton className="w-16 h-6 rounded-full" />
+                    </div>
+                    <div>
+                        <Skeleton className="w-24 h-3 mb-3 rounded" />
+                        <Skeleton className="w-20 h-10 rounded-lg" />
+                    </div>
+                </div>
+            </div>
+        );
+    }
 
     return (
-        <div
-            className="glass-card p-6 rounded-3xl group hover:shadow-2xl hover:shadow-blue-500/10 transition-all duration-300 animate-fade-in-up"
-            style={{ animationDelay: `${delay}ms` }}
-        >
-            <div className="flex justify-between items-start mb-4">
-                <div className={`w-12 h-12 rounded-2xl bg-gradient-to-br ${color} flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform`}>
-                    <Icon className="text-white" size={24} />
-                </div>
-                {trend && (
-                    <div className={`flex items-center gap-1 px-2 py-1 rounded-full text-[10px] font-bold ${trend === 'up' ? 'text-emerald-400 bg-emerald-500/10' : 'text-rose-400 bg-rose-500/10'}`}>
-                        {trend === 'up' ? <TrendingUp size={12} /> : <TrendingDown size={12} />}
-                        {trendValue}
+        <div className="relative group overflow-hidden h-full">
+            <div className={`absolute -inset-px rounded-[2rem] opacity-0 group-hover:opacity-40 transition-opacity duration-700 bg-gradient-to-br ${color} blur-3xl`} />
+
+            <div className="h-full bg-[#1e293b] border border-white/5 p-6 rounded-[2rem] shadow-2xl flex flex-col items-start gap-6 relative z-10 transition-all duration-500 group-hover:border-white/20 group-hover:translate-y-[-4px]">
+                <div className="flex justify-between items-start w-full">
+                    <div className={`p-3.5 rounded-xl bg-gradient-to-br ${color} flex items-center justify-center border border-white/10 shadow-xl group-hover:scale-110 transition-transform duration-500`}>
+                        <Icon size={20} className="text-white" />
                     </div>
-                )}
-            </div>
 
-            <div>
-                <p className="text-slate-500 text-xs font-semibold uppercase tracking-widest mb-1">{label}</p>
-                <h3 className="text-3xl font-bold text-white tracking-tight">
-                    {typeof value === 'number' && label.includes('%') ? `${displayValue}%` : displayValue}
-                </h3>
-            </div>
+                    {trend && (
+                        <div className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-[9px] font-black uppercase tracking-[0.15em]
+                            ${trend === 'up' ? 'text-emerald-400 bg-emerald-400/10 border border-emerald-400/20' : 'text-rose-400 bg-rose-400/10 border border-rose-500/20'}`}>
+                            {trend === 'up' ? <TrendingUp size={10} /> : <TrendingDown size={10} />}
+                            {trendValue}
+                        </div>
+                    )}
+                </div>
 
-            {/* Background Decorative Element */}
-            <div className={`absolute bottom-0 right-0 w-24 h-24 bg-gradient-to-br ${color} opacity-[0.03] rounded-tl-[100px] -mr-6 -mb-6 group-hover:opacity-[0.05] transition-opacity`} />
+                <div className="space-y-1">
+                    <h3 className="text-slate-500 text-[10px] font-black uppercase tracking-[0.25em] mb-1 group-hover:text-slate-300 transition-colors">
+                        {label}
+                    </h3>
+                    <div className="flex items-baseline gap-1">
+                        {prefix && <span className="text-xl font-black text-white/40 tracking-tighter mr-1">{prefix}</span>}
+                        <span className="text-3xl font-black text-white tracking-tighter tabular-nums leading-none">
+                            {Number.isInteger(value)
+                                ? Math.round(displayValue).toLocaleString()
+                                : displayValue.toFixed(1)
+                            }
+                        </span>
+                        {suffix && <span className="text-lg font-bold text-slate-500 ml-1 tracking-tight">{suffix}</span>}
+                    </div>
+                </div>
+            </div>
         </div>
     );
 };
 
-export default KPICard;
+export default memo(KPICard);

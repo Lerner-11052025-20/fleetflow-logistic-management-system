@@ -45,80 +45,90 @@ const LoginForm = ({ onSwitchToRegister, onForgotPassword }) => {
     };
 
     return (
-        <div className="animate-fade-in-up">
+        <div className="animate-fade-in">
             <div className="mb-6">
-                <h2 className="text-2xl font-bold text-white">Welcome back</h2>
-                <p className="text-slate-400 mt-1 text-sm">Sign in to your FleetFlow account</p>
+                <h2 className="text-2xl font-black text-white tracking-tight">Welcome Back</h2>
+                <p className="text-slate-400 mt-1 text-sm font-medium">Continue your logistics journey with FleetFlow</p>
             </div>
 
             {apiError && (
-                <div className="mb-4 p-3 rounded-lg bg-red-500/10 border border-red-500/20 text-red-400 text-sm animate-fade-in">
+                <div className="mb-4 p-4 rounded-2xl bg-red-500/10 border border-red-500/20 text-red-400 text-sm animate-shake">
                     {apiError}
                 </div>
             )}
 
-            <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+            <form onSubmit={handleSubmit} className="space-y-5" noValidate>
                 {/* Email */}
-                <div>
-                    <label className="block text-xs font-medium text-slate-400 mb-1.5" htmlFor="login-email">
-                        Email Address
+                <div className="space-y-1.5">
+                    <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest ml-1" htmlFor="login-email">
+                        Fleet ID / Email
                     </label>
-                    <div className="relative">
-                        <Mail size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 pointer-events-none" />
+                    <div className="relative group">
+                        <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                            <Mail size={16} className="text-slate-500 group-focus-within:text-blue-500 transition-colors" />
+                        </div>
                         <input
                             id="login-email" type="email" name="email"
                             value={form.email} onChange={handleChange}
                             placeholder="you@company.com"
-                            className={`input-field pl-10 pr-4 py-2.5 rounded-lg text-sm ${errors.email ? 'error' : ''}`}
+                            className={`w-full bg-white/[0.03] border border-white/10 text-white text-sm rounded-xl py-3 pl-11 pr-4 outline-none transition-all focus:bg-white/[0.05] focus:border-blue-500/50 focus:ring-4 focus:ring-blue-500/10 placeholder:text-slate-600 ${errors.email ? 'border-red-500/50 bg-red-500/5' : ''}`}
                             autoComplete="email"
                         />
                     </div>
-                    {errors.email && <p className="text-red-400 text-xs mt-1">{errors.email}</p>}
+                    {errors.email && <p className="text-red-400 text-[10px] font-medium ml-1">{errors.email}</p>}
                 </div>
 
                 {/* Password */}
-                <div>
-                    <div className="flex items-center justify-between mb-1.5">
-                        <label className="text-xs font-medium text-slate-400" htmlFor="login-password">Password</label>
+                <div className="space-y-1.5">
+                    <div className="flex items-center justify-between mb-0.5">
+                        <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest ml-1" htmlFor="login-password">
+                            Credentials
+                        </label>
                         <button type="button" onClick={onForgotPassword}
-                            className="text-xs text-blue-400 hover:text-blue-300 transition-colors">
-                            Forgot password?
+                            className="text-[10px] font-bold text-blue-400 hover:text-blue-300 transition-all hover:underline underline-offset-4 decoration-2">
+                            Recovery Port
                         </button>
                     </div>
-                    <div className="relative">
-                        <Lock size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 pointer-events-none" />
+                    <div className="relative group">
+                        <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                            <Lock size={16} className="text-slate-500 group-focus-within:text-blue-500 transition-colors" />
+                        </div>
                         <input
                             id="login-password" type={showPass ? 'text' : 'password'} name="password"
                             value={form.password} onChange={handleChange}
                             placeholder="••••••••"
-                            className={`input-field pl-10 pr-10 py-2.5 rounded-lg text-sm ${errors.password ? 'error' : ''}`}
+                            className={`w-full bg-white/[0.03] border border-white/10 text-white text-sm rounded-xl py-3 pl-11 pr-11 outline-none transition-all focus:bg-white/[0.05] focus:border-blue-500/50 focus:ring-4 focus:ring-blue-500/10 placeholder:text-slate-600 ${errors.password ? 'border-red-500/50 bg-red-500/5' : ''}`}
                             autoComplete="current-password"
                         />
                         <button type="button" onClick={() => setShowPass((p) => !p)}
-                            className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300 transition-colors"
+                            className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-500 hover:text-white transition-colors"
                             aria-label={showPass ? 'Hide password' : 'Show password'}>
-                            {showPass ? <EyeOff size={15} /> : <Eye size={15} />}
+                            {showPass ? <EyeOff size={16} /> : <Eye size={16} />}
                         </button>
                     </div>
-                    {errors.password && <p className="text-red-400 text-xs mt-1">{errors.password}</p>}
+                    {errors.password && <p className="text-red-400 text-[10px] font-medium ml-1">{errors.password}</p>}
                 </div>
 
                 {/* Submit */}
-                <button type="submit" disabled={loading}
-                    className="btn-primary w-full py-2.5 rounded-lg text-sm font-semibold text-white flex items-center justify-center gap-2 mt-2 disabled:opacity-60 disabled:cursor-not-allowed">
-                    {loading
-                        ? <><Loader2 size={15} className="animate-spin" /> Signing in...</>
-                        : <>Sign In <ArrowRight size={15} /></>}
-                </button>
+                <div className="pt-2">
+                    <button type="submit" disabled={loading}
+                        className="w-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-bold py-3.5 rounded-xl shadow-lg shadow-blue-500/25 transition-all active:scale-[0.98] flex items-center justify-center gap-3 disabled:opacity-50 disabled:cursor-not-allowed group text-sm">
+                        {loading
+                            ? <><Loader2 size={16} className="animate-spin" /> Authenticating...</>
+                            : <>Access Dashboard <ArrowRight size={16} className="group-hover:translate-x-1 transition-transform" /></>}
+                    </button>
+                </div>
             </form>
 
-            <p className="text-center text-sm text-slate-500 mt-6">
-                Don't have an account?{' '}
-                <button onClick={onSwitchToRegister}
-                    className="text-blue-400 hover:text-blue-300 font-medium transition-colors">
-                    Create account
-                </button>
-            </p>
+            <div className="mt-10 pt-8 border-t border-white/5 text-center px-4">
+                <p className="text-sm text-slate-500 font-medium">
+                    New to the fleet?{' '}
+                    <button onClick={onSwitchToRegister}
+                        className="text-blue-400 hover:text-blue-300 font-bold transition-all hover:underline underline-offset-4 decoration-2">
+                        Initialize Enrollment
+                    </button>
+                </p>
+            </div>
         </div>
     );
 };

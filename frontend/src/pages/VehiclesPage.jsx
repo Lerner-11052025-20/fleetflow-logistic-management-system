@@ -1,5 +1,5 @@
-import { useState, useEffect, useCallback } from 'react';
-import { Truck, Plus, Search, Edit2, Trash2, Eye, ShieldAlert, AlertCircle, CheckCircle2 } from 'lucide-react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import { Truck, Plus, Edit2, Trash2, Eye, Activity, Database } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useVehicles } from '../hooks/useVehicles';
 import { ROLES } from '../utils/constants';
@@ -7,44 +7,97 @@ import DataTable from '../components/common/DataTable';
 import StatusPill from '../components/common/StatusPill';
 import FleetFilters from '../components/dashboard/FleetFilters';
 import VehicleForm from '../components/vehicles/VehicleForm';
+import KPICard from '../components/common/KPICard';
+import { useToast } from '../context/ToastContext';
 
 const VehiclesPage = () => {
     const { user } = useAuth();
     const { vehicles, loading, fetchVehicles, addVehicle, editVehicle, removeVehicle } = useVehicles();
 
-    const [searchTerm, setSearchTerm] = useState('');
     const [filters, setFilters] = useState({
         vehicleType: 'All Types',
         status: 'All Status',
-        region: 'All Regions'
+        region: 'All Regions',
+        sortBy: 'default',
+        searchQuery: ''
     });
 
     const [formOpen, setFormOpen] = useState(false);
     const [editingVehicle, setEditingVehicle] = useState(null);
-    const [toast, setToast] = useState(null);
 
     const canEdit = user?.role === ROLES.ADMIN || user?.role === ROLES.FLEET_MANAGER;
     const isDispatcher = user?.role === ROLES.DISPATCHER;
-    const isRestricted = user?.role === ROLES.SAFETY_OFFICER || user?.role === ROLES.FINANCIAL_ANALYST;
 
-    const showToast = useCallback((msg, type = 'success') => {
-        setToast({ msg, type });
-        setTimeout(() => setToast(null), 3000);
-    }, []);
+    const { showToast } = useToast();
 
     const refreshData = useCallback(() => {
-        if (!isRestricted) {
-            fetchVehicles({
-                search: searchTerm,
-                type: filters.vehicleType === 'All Types' ? '' : filters.vehicleType,
-                status: filters.status === 'All Status' ? '' : filters.status
-            });
-        }
-    }, [searchTerm, filters, fetchVehicles, isRestricted]);
+        fetchVehicles({
+            search: filters.searchQuery,
+            type: filters.vehicleType === 'All Types' ? '' : filters.vehicleType,
+            status: filters.status === 'All Status' ? '' : filters.status,
+            region: filters.region === 'All Regions' ? '' : filters.region
+        });
+    }, [filters, fetchVehicles]);
 
     useEffect(() => {
         refreshData();
     }, [refreshData]);
+
+    const stats = useMemo(() => {
+        const total = vehicles.length;
+        const active = vehicles.filter(v =>
+            v.status?.toLowerCase() === 'active' ||
+            v.status?.toLowerCase() === 'available' ||
+            v.status?.toLowerCase() === 'on trip'
+        ).length;
+
+        // Fix NaN: Use payloadCapacity or maxCapacity and ensure it's numeric. 
+        const totalPayloadKg = vehicles.reduce((acc, v) => acc + (Number(v.payloadCapacity || v.maxCapacity) || 0), 0);
+        const totalTons = totalPayloadKg / 1000;
+
+        return [
+            { label: 'Managed Assets', value: total, icon: Database, color: 'from-blue-500 to-indigo-600', trend: 'up', trendValue: 'Live' },
+            { label: 'Active Service', value: active, icon: Activity, color: 'from-emerald-500 to-teal-600', trend: 'up', trendValue: 'Ready' },
+            { label: 'Payload Capacity', value: totalTons, suffix: 't', icon: Truck, color: 'from-amber-500 to-orange-600', trend: 'up', trendValue: 'Fleet' },
+        ];
+    }, [vehicles]);
+
+    const handleFilterChange = (key, val) => {
+        setFilters(prev => ({ ...prev, [key]: val }));
+    };
+
+    const filteredVehicles = useMemo(() => {
+        let list = [...vehicles];
+
+        // Client-side quick filter for search
+        if (filters.searchQuery) {
+            const query = filters.searchQuery.toLowerCase();
+            list = list.filter(v =>
+                v.licensePlate?.toLowerCase().includes(query) ||
+                v.modelName?.toLowerCase().includes(query)
+            );
+        }
+
+        // Apply sort
+        switch (filters.sortBy) {
+            case 'az':
+                list.sort((a, b) => (a.licensePlate || '').localeCompare(b.licensePlate || ''));
+                break;
+            case 'za':
+                list.sort((a, b) => (b.licensePlate || '').localeCompare(a.licensePlate || ''));
+                break;
+            case 'newest':
+                list.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+                break;
+            case 'oldest':
+                list.sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
+                break;
+            default:
+                break;
+        }
+
+        return list;
+    }, [vehicles, filters]);
 
     const handleDelete = async (id) => {
         if (window.confirm('Are you sure you want to remove this vehicle from the registry?')) {
@@ -68,136 +121,157 @@ const VehiclesPage = () => {
                 showToast('Vehicle added successfully');
             }
             refreshData();
+            setFormOpen(false);
         } catch (err) {
-            throw err; // Form component handles local error display
+            throw err;
         }
     };
 
-    if (isRestricted) {
-        return (
-            <div className="min-h-[70vh] flex flex-col items-center justify-center text-center animate-fade-in">
-                <div className="w-20 h-20 rounded-3xl bg-rose-500/10 border border-rose-500/20 flex items-center justify-center mb-6">
-                    <ShieldAlert size={40} className="text-rose-500" />
-                </div>
-                <h2 className="text-2xl font-bold text-white mb-2">Access Restricted</h2>
-                <p className="text-slate-400 max-w-sm">
-                    Your role as a <span className="text-rose-400 font-bold capitalize">{user?.role?.replace('_', ' ')}</span> does not have permissions to access the Vehicle Registry.
-                </p>
-            </div>
-        );
-    }
-
     return (
-        <div className="animate-fade-in relative">
-            {/* Toast Notification */}
-            {toast && (
-                <div className={`fixed top-24 right-8 z-[100] flex items-center gap-3 px-6 py-4 rounded-2xl shadow-2xl border backdrop-blur-md animate-fade-in-up ${toast.type === 'success' ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400' : 'bg-rose-500/10 border-rose-500/20 text-rose-400'
-                    }`}>
-                    {toast.type === 'success' ? <CheckCircle2 size={20} /> : <AlertCircle size={20} />}
-                    <span className="text-sm font-bold">{toast.msg}</span>
-                </div>
-            )}
+        <div className="animate-fade-in relative min-h-screen pb-20">
+            {/* Tactical Header */}
+            <div className="mb-10">
+                <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-6 mb-8">
+                    <div>
+                        <div className="flex items-center gap-2 mb-2">
+                            <span className="px-3 py-1 rounded-full bg-blue-500/10 border border-blue-500/20 text-[10px] font-black text-blue-400 uppercase tracking-[0.2em]">
+                                Asset Management Floor
+                            </span>
+                            {isDispatcher && <span className="px-3 py-1 rounded-full bg-slate-800 border border-white/5 text-[10px] font-black text-slate-500 uppercase tracking-[0.2em]">View Only</span>}
+                        </div>
+                        <h1 className="text-4xl font-black text-white tracking-tighter flex items-center gap-3 leading-none">
+                            Physical Assets
+                        </h1>
+                        <p className="text-slate-500 mt-2 text-sm font-medium">Real-time command of the global fleet inventory and logistics capacity.</p>
+                    </div>
 
-            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8">
-                <div>
-                    <h1 className="text-3xl font-bold text-white tracking-tight flex items-center gap-3">
-                        Vehicle Registry
-                        {isDispatcher && <span className="text-[10px] bg-slate-800 text-slate-400 px-2 py-0.5 rounded-full border border-white/5 uppercase tracking-widest font-bold">View Only</span>}
-                    </h1>
-                    <p className="text-slate-400 mt-1 text-sm">Manage physical assets with real-time backend synchronization.</p>
+                    {canEdit && (
+                        <button
+                            onClick={() => { setEditingVehicle(null); setFormOpen(true); }}
+                            className="px-8 py-4 rounded-2xl bg-blue-600 hover:bg-blue-500 text-white font-black uppercase tracking-widest flex items-center gap-3 transition-all shadow-[0_0_30px_rgba(37,99,235,0.2)] active:scale-95"
+                        >
+                            <Plus size={20} />
+                            Register Asset
+                        </button>
+                    )}
                 </div>
 
-                {canEdit && (
-                    <button
-                        onClick={() => { setEditingVehicle(null); setFormOpen(true); }}
-                        className="btn-primary px-6 py-3 rounded-2xl text-white font-bold flex items-center gap-2 shadow-xl shadow-blue-500/20"
-                    >
-                        <Plus size={20} />
-                        Add Vehicle
-                    </button>
-                )}
+                {/* KPI Matrix */}
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    {stats.map((stat, i) => (
+                        <KPICard key={i} {...stat} loading={loading} />
+                    ))}
+                </div>
             </div>
 
-            <div className="flex flex-col md:flex-row gap-4 items-center justify-between mb-8">
-                <div className="relative w-full md:max-w-md">
-                    <Search size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500" />
-                    <input
-                        type="text"
-                        placeholder="Search license plate or model..."
-                        value={searchTerm}
-                        onChange={(e) => setSearchTerm(e.target.value)}
-                        className="input-field pl-12 pr-4 py-3 rounded-2xl text-sm"
-                    />
-                </div>
-
+            {/* Redesigned Management Strip */}
+            <div className="mb-8">
                 <FleetFilters
                     filters={filters}
-                    onFilterChange={(key, val) => setFilters(p => ({ ...p, [key]: val }))}
+                    onFilterChange={handleFilterChange}
+                    assetCount={filteredVehicles.length}
                 />
             </div>
 
-            <DataTable
-                columns={[
-                    { key: 'licensePlate', label: 'License Plate' },
-                    { key: 'modelName', label: 'Model' },
-                    { key: 'vehicleType', label: 'Type' },
-                    { key: 'maxCapacity', label: 'Load (kg)' },
-                    { key: 'odometer', label: 'Odometer (km)', render: (row) => row.odometer?.toLocaleString() },
-                    {
-                        key: 'status',
-                        label: 'Status',
-                        render: (row) => <StatusPill status={row.status} />
-                    },
-                    {
-                        key: 'actions',
-                        label: 'Actions',
-                        render: (row) => (
-                            <div className="flex items-center gap-2">
-                                {canEdit ? (
-                                    <>
-                                        <button
-                                            onClick={(e) => { e.stopPropagation(); setEditingVehicle(row); setFormOpen(true); }}
-                                            className="p-1.5 text-blue-400 hover:bg-blue-500/10 rounded-lg transition-all"
-                                        >
-                                            <Edit2 size={16} />
+            {/* Main Data Floor */}
+            <div className="bg-[#111827]/30 border border-white/5 rounded-[2.5rem] overflow-visible shadow-2xl backdrop-blur-sm">
+                <DataTable
+                    columns={[
+                        {
+                            key: 'licensePlate',
+                            label: 'License Plate',
+                            render: (row) => <span className="text-white font-black tracking-tight text-sm uppercase">{row.licensePlate}</span>
+                        },
+                        {
+                            key: 'modelName',
+                            label: 'Vehicle',
+                            render: (row) => (
+                                <div className="flex flex-col">
+                                    <span className="text-slate-200 font-bold text-sm tracking-tight">{row.modelName}</span>
+                                    <span className="text-[10px] text-slate-500 font-bold uppercase tracking-widest mt-0.5">{row.year} Model</span>
+                                </div>
+                            )
+                        },
+                        {
+                            key: 'vehicleType',
+                            label: 'Type',
+                            render: (row) => <span className="text-slate-400 font-bold text-xs uppercase tracking-widest">{row.vehicleType}</span>
+                        },
+                        {
+                            key: 'status',
+                            label: 'Status',
+                            render: (row) => <StatusPill status={row.status} />
+                        },
+                        {
+                            key: 'payloadCapacity',
+                            label: 'Load (kg)',
+                            render: (row) => (
+                                <div className="flex flex-col">
+                                    <span className="text-white font-black text-sm tabular-nums">
+                                        {(row.payloadCapacity || row.maxCapacity)?.toLocaleString() || '0'}
+                                    </span>
+                                    <span className="text-[9px] text-slate-500 font-bold uppercase tracking-widest text-left">Load</span>
+                                </div>
+                            )
+                        },
+                        {
+                            key: 'createdAt',
+                            label: 'Added',
+                            render: (row) => <span className="text-slate-400 font-mono text-xs">{new Date(row.createdAt).toLocaleDateString()}</span>
+                        },
+                        {
+                            key: 'actions',
+                            label: 'Actions',
+                            render: (row) => (
+                                <div className="flex items-center gap-2">
+                                    {canEdit ? (
+                                        <>
+                                            <button
+                                                onClick={(e) => { e.stopPropagation(); setEditingVehicle(row); setFormOpen(true); }}
+                                                className="p-2 text-blue-400 hover:bg-blue-500/10 rounded-xl transition-all active:scale-95"
+                                            >
+                                                <Edit2 size={16} />
+                                            </button>
+                                            <button
+                                                onClick={(e) => { e.stopPropagation(); handleDelete(row._id); }}
+                                                className="p-2 text-rose-400 hover:bg-rose-500/10 rounded-xl transition-all active:scale-95"
+                                            >
+                                                <Trash2 size={16} />
+                                            </button>
+                                        </>
+                                    ) : (
+                                        <button className="p-2 text-slate-600 hover:bg-white/5 rounded-xl transition-all cursor-default text-[10px] font-bold uppercase tracking-widest">
+                                            Telemetry
                                         </button>
-                                        <button
-                                            onClick={(e) => { e.stopPropagation(); handleDelete(row._id); }}
-                                            className="p-1.5 text-rose-400 hover:bg-rose-500/10 rounded-lg transition-all"
-                                        >
-                                            <Trash2 size={16} />
-                                        </button>
-                                    </>
-                                ) : (
-                                    <span className="text-slate-600"><Eye size={16} /></span>
-                                )}
-                            </div>
-                        )
-                    }
-                ]}
-                data={vehicles}
-                loading={loading}
-                onRowClick={(row) => {
-                    if (canEdit) {
-                        setEditingVehicle(row);
-                        setFormOpen(true);
-                    }
-                }}
-            />
+                                    )}
+                                </div>
+                            )
+                        }
+                    ]}
+                    data={filteredVehicles}
+                    loading={loading}
+                    onRowClick={(row) => {
+                        if (canEdit) {
+                            setEditingVehicle(row);
+                            setFormOpen(true);
+                        }
+                    }}
+                />
+            </div>
 
-            {/* Empty State Illustration */}
-            {!loading && vehicles.length === 0 && (
-                <div className="flex flex-col items-center justify-center py-20 animate-fade-in">
-                    <div className="w-16 h-16 bg-white/5 rounded-2xl flex items-center justify-center mb-4 border border-white/5">
-                        <Truck size={32} className="text-slate-600" />
+            {!loading && filteredVehicles.length === 0 && (
+                <div className="flex flex-col items-center justify-center py-24 animate-fade-in">
+                    <div className="w-20 h-20 bg-white/5 rounded-[2rem] flex items-center justify-center mb-6 border border-white/5 shadow-xl shadow-black/20">
+                        <Truck size={36} className="text-slate-700" />
                     </div>
-                    <p className="text-slate-400 font-medium">No vehicles found in registry.</p>
+                    <p className="text-slate-400 font-bold uppercase tracking-[0.2em] text-[11px]">Zero operational assets in sector</p>
+                    <p className="text-slate-600 text-[10px] mt-2 font-medium">Try adjusting your tactical search query or active filters</p>
                     {canEdit && (
                         <button
                             onClick={() => setFormOpen(true)}
-                            className="mt-4 text-sm text-blue-400 hover:text-blue-300 font-bold"
+                            className="mt-8 px-6 py-2.5 bg-blue-500/10 border border-blue-500/20 rounded-full text-[10px] text-blue-400 font-black uppercase tracking-widest hover:bg-blue-500/20 transition-all active:scale-95"
                         >
-                            Add your first vehicle
+                            Initiate Asset Registration
                         </button>
                     )}
                 </div>

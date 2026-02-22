@@ -4,12 +4,15 @@ import LoginPage from '../pages/LoginPage';
 import DashboardPage from '../pages/DashboardPage';
 import CommandCenter from '../components/dashboard/CommandCenter';
 import VehiclesPage from '../pages/VehiclesPage';
-import TripDispatcherPage from '../pages/TripDispatcherPage';
+import TripsPage from '../pages/TripsPage';
 import DriversPage from '../pages/DriversPage';
 import MaintenancePage from '../pages/MaintenancePage';
 import ExpensePage from '../pages/ExpensePage';
 import AnalyticsPage from '../pages/AnalyticsPage';
+import ProfilePage from '../pages/ProfilePage';
+import HomePage from '../pages/HomePage';
 import { ROLE_DASHBOARD } from '../utils/constants';
+import { SearchProvider } from '../context/SearchContext';
 
 // Full-screen loader while auth restores from storage
 const AppLoader = () => (
@@ -41,21 +44,23 @@ const AppRouter = () => (
     <BrowserRouter>
         <Routes>
             <Route path="/login" element={<GuestRoute><LoginPage /></GuestRoute>} />
+            <Route path="/register" element={<GuestRoute><LoginPage initialView="register" /></GuestRoute>} />
 
             {/* Protected Layout Route */}
-            <Route element={<ProtectedRoute><DashboardPage /></ProtectedRoute>}>
+            <Route element={<ProtectedRoute><SearchProvider><DashboardPage /></SearchProvider></ProtectedRoute>}>
                 <Route path="/dashboard" element={<CommandCenter />} />
                 <Route path="/vehicles" element={<VehiclesPage />} />
-                <Route path="/trips" element={<TripDispatcherPage />} />
+                <Route path="/trips" element={<TripsPage />} />
                 <Route path="/drivers" element={<DriversPage />} />
 
                 {/* Placeholder pages for remaining routes */}
                 <Route path="/maintenance" element={<MaintenancePage />} />
                 <Route path="/fuel" element={<ExpensePage />} />
                 <Route path="/analytics" element={<AnalyticsPage />} />
+                <Route path="/profile" element={<ProfilePage />} />
             </Route>
 
-            <Route path="/" element={<Navigate to="/login" replace />} />
+            <Route path="/" element={<HomePage />} />
             <Route path="*" element={<Navigate to="/login" replace />} />
         </Routes>
     </BrowserRouter>

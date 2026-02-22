@@ -1,4 +1,4 @@
-import { NavLink } from 'react-router-dom';
+import { Link, NavLink } from 'react-router-dom';
 import {
     LayoutDashboard,
     Truck,
@@ -34,12 +34,12 @@ const Sidebar = ({ isOpen, toggleSidebar }) => {
         <aside className={`fixed inset-y-0 left-0 z-50 bg-[#0a0f1e] border-r border-white/5 transition-all duration-300 ease-in-out ${isOpen ? 'w-64' : 'w-20'}`}>
             <div className="flex flex-col h-full p-4">
                 {/* Logo Section */}
-                <div className="flex items-center gap-3 mb-10 px-2 overflow-hidden h-10">
-                    <div className="w-10 h-10 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-xl flex items-center justify-center shadow-lg shadow-blue-500/20 shrink-0">
+                <Link to="/" className="flex items-center gap-3 mb-10 px-2 overflow-hidden h-10 group cursor-pointer">
+                    <div className="w-10 h-10 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-xl flex items-center justify-center shadow-lg shadow-blue-500/20 shrink-0 group-hover:scale-105 transition-transform">
                         <Truck className="text-white" size={20} />
                     </div>
-                    {isOpen && <span className="text-lg font-bold tracking-tight text-white whitespace-nowrap">FleetFlow</span>}
-                </div>
+                    {isOpen && <span className="text-lg font-bold tracking-tight text-white whitespace-nowrap group-hover:text-blue-400 transition-colors">FleetFlow</span>}
+                </Link>
 
                 {/* Navigation Items */}
                 <nav className="flex-1 space-y-2 overflow-y-auto no-scrollbar">

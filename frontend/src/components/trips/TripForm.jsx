@@ -63,7 +63,7 @@ const TripForm = ({ isOpen, onClose, onSubmit }) => {
     if (!isOpen) return null;
 
     return (
-        <div className="fixed inset-0 z-[100] flex justify-end">
+        <div className="fixed inset-x-0 top-16 bottom-0 z-[1000] flex justify-end">
             <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
 
             <form onSubmit={handleSubmit} className="relative w-full max-w-lg bg-[#0f172a] h-full shadow-2xl border-l border-white/5 flex flex-col animate-slide-in-right">
@@ -172,7 +172,7 @@ const TripForm = ({ isOpen, onClose, onSubmit }) => {
                         </div>
 
                         <div>
-                            <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest block mb-2 px-1">Est. Fuel Cost ($)</label>
+                            <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest block mb-2 px-1">Est. Fuel Cost (₹)</label>
                             <div className="relative">
                                 <Fuel size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500" />
                                 <input

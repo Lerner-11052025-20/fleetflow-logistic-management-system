@@ -50,7 +50,7 @@ const DriverForm = ({ isOpen, onClose, onSubmit, initialData }) => {
     if (!isOpen) return null;
 
     return (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
+        <div className="fixed inset-x-0 top-16 bottom-0 z-[100] flex items-center justify-center p-4">
             <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
 
             <div className="relative w-full max-w-lg bg-[#0f172a] rounded-[2.5rem] shadow-2xl border border-white/5 flex flex-col animate-scale-in">

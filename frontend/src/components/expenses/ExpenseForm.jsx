@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
-import { X, Fuel, Calendar, DollarSign, MapPin, AlertCircle, TrendingUp, Truck } from 'lucide-react';
+import { X, Fuel, Calendar, IndianRupee, MapPin, AlertCircle, TrendingUp, Truck } from 'lucide-react';
 
 const ExpenseForm = ({ isOpen, onClose, onSubmit, initialData, trips }) => {
     const [formData, setFormData] = useState({
@@ -74,7 +74,7 @@ const ExpenseForm = ({ isOpen, onClose, onSubmit, initialData, trips }) => {
     if (!isOpen) return null;
 
     return (
-        <div className="fixed inset-0 z-[100] flex justify-end">
+        <div className="fixed inset-x-0 top-16 bottom-0 z-[1000] flex justify-end">
             <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
 
             <form onSubmit={handleSubmit} className="relative w-full max-w-lg bg-[#0f172a] h-full shadow-2xl border-l border-white/5 flex flex-col animate-slide-in-right">
@@ -180,9 +180,9 @@ const ExpenseForm = ({ isOpen, onClose, onSubmit, initialData, trips }) => {
 
                             {/* Fuel Cost */}
                             <div>
-                                <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest block mb-2 px-1">Fuel Cost ($)</label>
+                                <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest block mb-2 px-1">Fuel Cost (₹)</label>
                                 <div className="relative">
-                                    <DollarSign size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500" />
+                                    <IndianRupee size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500" />
                                     <input
                                         type="number"
                                         required
@@ -198,9 +198,9 @@ const ExpenseForm = ({ isOpen, onClose, onSubmit, initialData, trips }) => {
 
                         {/* Misc Expense */}
                         <div>
-                            <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest block mb-2 px-1">Miscellaneous Expenses ($)</label>
+                            <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest block mb-2 px-1">Miscellaneous Expenses (₹)</label>
                             <div className="relative">
-                                <DollarSign size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500" />
+                                <IndianRupee size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500" />
                                 <input
                                     type="number"
                                     required
@@ -217,10 +217,10 @@ const ExpenseForm = ({ isOpen, onClose, onSubmit, initialData, trips }) => {
                         <div className="p-6 rounded-3xl bg-emerald-500/5 border border-emerald-500/10 flex items-center justify-between">
                             <div>
                                 <p className="text-[10px] font-bold text-emerald-500/60 uppercase tracking-widest">Total Operation Cost</p>
-                                <p className="text-2xl font-bold text-white mt-1">${totalExpense.toLocaleString()}</p>
+                                <p className="text-2xl font-bold text-white mt-1">₹{totalExpense.toLocaleString()}</p>
                             </div>
                             <div className="w-12 h-12 bg-emerald-500/10 rounded-2xl flex items-center justify-center border border-emerald-500/20">
-                                <DollarSign size={24} className="text-emerald-500" />
+                                <IndianRupee size={24} className="text-emerald-500" />
                             </div>
                         </div>
 
@@ -258,7 +258,7 @@ const ExpenseForm = ({ isOpen, onClose, onSubmit, initialData, trips }) => {
                             <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
                         ) : (
                             <>
-                                <DollarSign size={20} />
+                                <IndianRupee size={20} />
                                 {initialData ? 'Update Financial Record' : 'Log Trip Expenses'}
                             </>
                         )}
