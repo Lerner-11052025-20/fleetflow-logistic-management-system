@@ -1,7 +1,7 @@
 import axios from 'axios';
 import fs from 'fs';
 
-const API_URL = 'http://localhost:5000/api';
+const API_URL = 'https://fleetflow-logistic-management-system.onrender.com/api';
 const LOG_FILE = './verification_log.txt';
 
 async function runTests() {
@@ -10,7 +10,7 @@ async function runTests() {
     try {
         // 1. Check Connectivity
         log += "[1] Checking API Root... ";
-        const root = await axios.get('http://localhost:5000/');
+        const root = await axios.get('https://fleetflow-logistic-management-system.onrender.com/');
         log += `SUCCESS: ${root.data}\n`;
 
         // 2. Test Registration (Admin)

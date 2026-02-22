@@ -1,7 +1,7 @@
 import axios from 'axios';
 import fs from 'fs';
 
-const API_URL = 'http://localhost:5000/api';
+const API_URL = 'https://fleetflow-logistic-management-system.onrender.com/api';
 
 async function runTests() {
     const results = {

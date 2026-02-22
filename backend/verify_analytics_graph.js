@@ -3,7 +3,7 @@ import fetch from 'node-fetch'; // Fallback if node version < 18, but usually no
 // Since verify_api.js uses axios, I'll try to find where it's installed.
 
 async function verifyAnalytics() {
-    const API_URL = 'http://localhost:5000/api';
+    const API_URL = 'https://fleetflow-logistic-management-system.onrender.com/api';
 
     try {
         console.log("1. Registering/Login as admin...");
