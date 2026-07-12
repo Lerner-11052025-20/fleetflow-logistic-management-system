@@ -12,7 +12,7 @@ import expenseRoutes from './src/routes/expenseRoutes.js';
 
 dotenv.config();
 
-// Connect to Database
+// Connect to Database as DB
 connectDB();
 
 const app = express();
